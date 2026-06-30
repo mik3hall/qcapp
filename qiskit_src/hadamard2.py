@@ -7,13 +7,22 @@ from qiskit.quantum_info import Statevector
 simulator = AerSimulator()
 
 # Create a Quantum Circuit acting on the q register
-circuit = QuantumCircuit(1, 1)
+circuit = QuantumCircuit(2, 2)
 
 # Add a H gate on qubit 0
 circuit.h(0)
 
 # Add another
 circuit.h(0)
+
+# Add a X gate on qubit 1
+circuit.x(1)
+
+# Add a H gate on qubit 1
+circuit.h(1)
+
+# Add another
+circuit.h(1)
 
 # Compile the circuit for the support instruction set (basis_gates)
 # and topology (coupling_map) of the backend

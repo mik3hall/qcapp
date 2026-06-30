@@ -3,6 +3,13 @@
 A quantum computing simulation application originally built on the java 'strange' API indicated in the immediately following section. It has been extended with an XML import/export format for
 quantum circuits. With the current update there is additional support for using the IBM Qiskit API in python.<br/>
 
+python3 is required for the Python API's For Debian/Ubuntu virtual environments need to be enabled. Such as with
+sudo apt install python3.12-venv
+
+**06/29/26** Getting back into this one a little bit. I actually got it working for Windows QisKit. At least a bootcamp version on my old Intel Mac. I also just changed it so it shows messages immediately instead of one big regurgitation on completion while the application appears locked up and hung. 
+
+These changes haven't been applied to Cirq yet. 
+
 **11/28/25** No code changes to mention. Mostly have been trying to get VirtualBox Unix and Windows installers for the application that I added to the releases. I still have to figure out python and how to hook it up on these platforms. Windows doesn't seem as if it should be all that
 different. For the jpackage invocations, qcapp_deb.sh - Unix and qcapp.bat - Windows.
  

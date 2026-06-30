@@ -1,47 +1,47 @@
 group qiskit;
 
 
-launchQiskit(path) ::= <<
-#!/bin/bash
-     
+launchQiskit(path, isWin) ::= <<
+$if(!isWin)$#!/bin/bash$endif$
+ 
+echo "venv"    
 python3 -m venv $path$
-
-source $path$/bin/activate
-
-pip install qiskit
-
-pip install qiskit-ibm-runtime
-
-pip install 'qiskit[visualization]'
-
-pip install qiskit-aer
+echo "Activating virtual environment"
+$if(!isWin)$source $else$CALL $endif$$path$$if(!isWin)$/bin/$else$\Scripts\\$endif$activate
+echo "Installing qiskit with pip"
+$if(!isWin)$python$else$pythonw.exe$endif$ -m pip install qiskit qiskit-ibm-runtime qiskit-aer 
+echo "Installing matplotlib with pip"
+$if(!isWin)$python$else$pythonw.exe$endif$ -m pip install matplotlib 
+echo "Installing pylatexnc dependency"
+$if(!isWin)$python$else$pythonw.exe$endif$ -m pip install pylatexenc
 
 echo "Qiskit venv Initialization Complete"
 >>
 
-launchCirq(path) ::= <<
+launchCirq(path, isWin) ::= <<
+$if(!isWin)$#!/bin/bash$endif$
 
 python3 -m venv $path$
 
-source $path$/bin/activate
+$if(!isWin)$source $endif$$path$$if(!isWin)$/bin/$else$\Scripts\\$endif$activate
 
-pip install cirq
+python -m pip install cirq
 
-pip install 'cirq-core[contrib]'
+python -m pip install 'cirq-core[contrib]'
 
-pip install numpy
+python -m pip install numpy
  
 echo "Cirq venv Initialization Complete"
 >>
  
-execute(venvPath, wrapperPath, scriptPath, xmlfile) ::= <<
-#!/bin/bash
+execute(venvPath, wrapperPath, scriptPath, xmlfile, isWin) ::= <<
+$if(!isWin)$#!/bin/bash$endif$
 
-# Activate the virtual environment
-source $venvPath$/bin/activate
+$if(isWin)$REM$else$#$endif$ Activate the virtual environment
+$if(!isWin)$source $else$CALL $endif$$venvPath$$if(!isWin)$/bin/$else$\Scripts\\$endif$activate
 
-# Run your Python script
-python3 $wrapperPath$ $scriptPath$ $xmlfile$
+$if(isWin)$REM$else$#$endif$ Run your Python script
+$if(isWin)$$venvPath$\Scripts\pythonw.exe$else$python$endif$ $wrapperPath$ $scriptPath$ $xmlfile$
 
 >>
 

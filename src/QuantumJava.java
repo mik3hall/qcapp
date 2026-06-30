@@ -278,7 +278,7 @@ public class QuantumJava extends Application {
 			if (selectedFile != null) {
 				String fileName = selectedFile.toString();
 				if (fileName.endsWith(".py")) {
-					PythonProcess.open(fileName);
+					new PythonProcess().open(fileName, controller);
 					/*
 					if (pythonProcess == null) {
 						pythonProcess = new PythonProcess();

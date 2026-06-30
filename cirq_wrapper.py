@@ -2,7 +2,7 @@ import cirq
 import sys
 from pathlib import Path
 import xml.etree.ElementTree as cirqxml
-import numpy as np
+#import numpy as np
 
 gate_names = { "H": "Hadamard", "CNOT": "Cnot", "X": "X"}
 gate_ids = { "H": "H", "CNOT": "Cnot"}
