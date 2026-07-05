@@ -26,34 +26,47 @@ public class PythonProcess {
 
 	private static final boolean isWin = System.getProperty("os.name").startsWith("Win");
 	private PyOutWaiter waiter = null;
-	String fileName = null;
-	Controller controller = null;
-	boolean xmlOpt = false;
-	PythonAPI api = PythonAPI.QisKit;
-	
+	private String fileName = null;
+	private Controller controller = null;
+	private boolean xmlOpt = false;
+	private PythonAPI api = null;
+	private static final StringTemplateGroup stg;
+
 	public enum PythonAPI {
 		QisKit,
 		Cirq
 	}
 	
+	static {
+		InputStream is = PythonProcess.class.getResourceAsStream("python.stg");
+		stg = new StringTemplateGroup(new InputStreamReader(is),DefaultTemplateLexer.class);	
+	}
+	
 	private static PythonProcess pythonProcess = null;
 	private PrintStream procout;
 	private	PrintStream out = System.out;
-	private Path qisVenv = null, 
+	private static Path qisVenv = null, 
 				 cirqVenv = null,
 				 qisWrapper = null,
 				 cirqWrapper = null;
-	StringTemplateGroup stg = null;
 	
 	public PythonProcess() {
 		//p = init();
+	}
+	
+	public PythonAPI getAPI() {
+		return api;
 	}
 	
 	public void processScript() {
 		if (api == PythonAPI.QisKit) {
 			qiskitRun(fileName, controller, xmlOpt);
 		}
+		else if (api == PythonAPI.Cirq){
+			cirqRun(fileName, controller, xmlOpt);
+		}
 		else {
+			System.out.println(fileName + " has an unknown API");
 		}
 	}
 	
@@ -67,8 +80,12 @@ public class PythonProcess {
 		this.controller = controller;
 		
 		xmlOpt = controller.isXmlOpt();
-		//System.out.println("xml opt is " + xmlOpt);
 		PythonAPI api = findAPI(fileName);
+		if (api == null) {
+			System.out.println("Unknown API for " + fileName);
+			return;
+		}
+		this.api = api;
 		try {
 			if (api == PythonAPI.QisKit) {
 				if (qisVenv == null) {
@@ -76,23 +93,27 @@ public class PythonProcess {
 				}
 				else {
 					System.out.println("Invoking Qiskit");
-					qiskitRun(fileName, controller, xmlOpt);
+					//qiskitRun(fileName, controller, xmlOpt);
+					processScript();
+				}
+			}
+			else if (api == PythonAPI.Cirq) {
+				if (cirqVenv == null) {
+					init(PythonAPI.Cirq);
+				}
+				else {
+					System.out.println("Invoking Cirq");
+					//cirqRun(fileName, controller, xmlOpt);
+					processScript();
 				}
 			}
 			else {
-				System.out.println("Invoking Cirq");
-				cirqRun(fileName, controller, xmlOpt);
+				throw new IllegalStateException("Unknoqn API");
 			}
 		}
 		catch (Exception ex) {
 			ex.printStackTrace();
 		}
-		//qiskit.read("print('Hello, World!')");
-		//StringBuilder cmd = new StringBuilder("exec(open(\"");
-		//cmd.append(selectedFile.toString());
-		//cmd.append("\").read(), globals())");
-		//qiskit.read(cmd.toString());
-		//return;
 	}
 	
 	public void pythonRun(String script) {
@@ -106,7 +127,6 @@ public class PythonProcess {
 		int extensionIdx = scriptPath.indexOf(".py");
 		String name = scriptPath.substring(lastSeparatorIdx, extensionIdx);
 		System.out.println("Name " + name);
-		boolean isWin = System.getProperty("os.name").startsWith("Win");
 		StringTemplate executeT = stg.getInstanceOf("execute");
 		executeT.setAttribute("venvPath", qisVenv.toString());
 		executeT.setAttribute("wrapperPath", qisWrapper.toString());
@@ -152,10 +172,6 @@ public class PythonProcess {
 		Path cirqScript = null;
 		String[] execArgs = null;
 		
-		if (cirqVenv == null) {
-			init(PythonAPI.Cirq);
-		}
-		boolean isWin = System.getProperty("os.name").startsWith("Win");
 		System.out.println(scriptPath);
 		StringTemplate executeT = stg.getInstanceOf("execute");
 		executeT.setAttribute("venvPath", cirqVenv.toString());
@@ -183,7 +199,7 @@ public class PythonProcess {
 			bw.write(executeT.toString());
 			bw.close();
 			String result = rtexec(execArgs, true, this);
-			System.out.println(xml + " " + Files.size(xml));
+			//System.out.println(xml + " " + Files.size(xml));
 			new StrangeProgram(xml.toFile());
 			//System.out.println(result);
 		}
@@ -205,16 +221,19 @@ public class PythonProcess {
     	Optional<String> api = findAPIImport(filePath);
         if (api.isPresent()) {
         	if (api.get().contains("qiskit")) return PythonAPI.QisKit;
-        	return PythonAPI.Cirq;
+        	else if (api.get().contains("cirq")) return PythonAPI.Cirq;
     	}
+    	else System.out.println("No python API found, should be qiskit or cirq");
     	return null;
     }
 	
 	private String rtexec(String[] args, boolean echo, PythonProcess pythonProcess) {
        try {
+       	   /*
        	   for (String arg : args) {
        	   	System.out.println(arg);
        	   }
+       	   */
            StringBuffer execout = new StringBuffer();
            ProcessBuilder pb = new ProcessBuilder(args);
            if (isWin) {
@@ -239,10 +258,7 @@ public class PythonProcess {
 		StringTemplate launchT = null;
 		Path init_script = null;
 		Path wrapperPath = null;
-		boolean isWin = System.getProperty("os.name").startsWith("Win");
 		try {
-			is = getClass().getResourceAsStream("python.stg");
-			stg = new StringTemplateGroup(new InputStreamReader(is),DefaultTemplateLexer.class);	
 			if (pyAPI.name().equals("QisKit")) {
 				qisVenv = Files.createTempDirectory("qiskit_env");
 				launchT = stg.getInstanceOf("launchQiskit");
@@ -256,37 +272,28 @@ public class PythonProcess {
 					System.err.println("Resource not found: qiskit_wrapper.py");
 					return;
 				}
-				wrapperPath = Files.createTempFile("qiskit_wrapper", ".py");
-				qisWrapper = wrapperPath;
+				qisWrapper = Files.createTempFile("qiskit_wrapper", ".py");
+				wrapperPath = qisWrapper;
 			}
 			else {
 				cirqVenv = Files.createTempDirectory("cirq_env");
 				launchT = stg.getInstanceOf("launchCirq");
 				launchT.setAttribute("path", cirqVenv.toString());
+				if (isWin) {
+					launchT.setAttribute("isWin", true);
+				}
 				is = getClass().getResourceAsStream("cirq_wrapper.py");
 				if (is == null) {
 					// Handle case where resource is not found
 					System.err.println("Resource not found: cirq_wrapper.py");
 					return;
 				}
-				wrapperPath = Files.createTempFile("cirq_wrapper", ".py");
-				cirqWrapper = wrapperPath;
+				cirqWrapper = Files.createTempFile("cirq_wrapper", ".py");
+				wrapperPath = cirqWrapper;
 			}
 			Path initScript = null;
 			String[] execArgs = null;
 			if (isWin) {
-				//StringBuilder venv = new StringBuilder("python.exe -m venv ");
-				//venv.append(qisVenv.toString());
-				/*
-			    execArgs = new String[] { "python.exe", "-m", "venv", qisVenv.toString() };
-			    String result = rtexec(execArgs, true);
-			    StringBuilder act = new StringBuilder(qisVenv.toString());
-			    act.append("\\Scripts\\activate.bat");
-			    execArgs = new String[] { act.toString() }; 
-			    result = rtexec(execArgs, true);
-				execArgs = new String[] { qisVenv.toString()+"/Scripts/python.exe", "-m", "pip", "install", "qiskit", "qiskit-ibm-runtime", "qiskit-aer", "matplotlib", "pylatexenc" };
-				//result = rtexec(execArgs, true);
-				*/
 				initScript = Files.createTempFile("init_script", ".bat");
 				execArgs = new String[] { "cmd", "/c", initScript.toString() };
 				//execArgs = new String[] { "cmd", "/c", "c:\\Users\\vboxuser\\Documents\\qcapp\\init_script.bat"};
@@ -331,7 +338,7 @@ public class PythonProcess {
 				ex.printStackTrace();
 			}
 		}
-		throw new IllegalStateException("Failed to initialize QISKit python environment");
+		throw new IllegalStateException("Failed to initialize python environment");
 	}	
 }
 
@@ -382,9 +389,12 @@ class PyOutThread extends Thread {
 			System.out.println(line);
 			if (line.endsWith("Initialization Complete") || 
 					line.endsWith("Initialization Complete\"")) {
+				/*
 				if (Thread.currentThread().getName().endsWith("QisKit")) {
 					pythonProcess.processScript();
 				}
+				*/
+				pythonProcess.processScript();
 			}
 		}
 		} catch (IOException ioex) {

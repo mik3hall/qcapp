@@ -23,13 +23,15 @@ $if(!isWin)$#!/bin/bash$endif$
 
 python3 -m venv $path$
 
-$if(!isWin)$source $endif$$path$$if(!isWin)$/bin/$else$\Scripts\\$endif$activate
+$if(isWin)$pythonw.exe -m pip install --upgrade pip$endif$
 
-python -m pip install cirq
+$if(!isWin)$source $else$CALL $endif$$path$$if(!isWin)$/bin/$else$\Scripts\\$endif$activate
 
-python -m pip install 'cirq-core[contrib]'
+$if(!isWin)$python$else$pythonw.exe$endif$ -m pip install cirq
 
-python -m pip install numpy
+$if(!isWin)$python$else$pythonw.exe$endif$ -m pip install $if(!isWin)$'$endif$cirq-core[contrib]$if(!isWin)$'$endif$
+
+$if(!isWin)$python$else$pythonw.exe$endif$ -m pip install numpy
  
 echo "Cirq venv Initialization Complete"
 >>

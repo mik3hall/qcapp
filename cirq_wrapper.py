@@ -106,6 +106,7 @@ if __name__ == "__main__":
 		scriptPath = str(path.parent)
 		sys.path.append(scriptPath) 
 		print('sys.path',sys.path)
+		sys.stdout.reconfigure(errors='replace')
 		module = __import__(path.stem)
 		introspect(module)
 		tree = cirqxml.ElementTree(root)

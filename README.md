@@ -6,6 +6,9 @@ quantum circuits. With the current update there is additional support for using 
 python3 is required for the Python API's For Debian/Ubuntu virtual environments need to be enabled. Such as with
 sudo apt install python3.12-venv
 
+**07/05/26** Added a deb file for unix tested VirtualBox with Ubuntu 25 on my trusty old Intel Mac.
+I also got all release versions to work for the included Cirq Bell state code. Although, Ubuntu doesn't show the histogram in a separate window that MacOS and Windows do.
+
 **06/29/26** Getting back into this one a little bit. I actually got it working for Windows QisKit. At least a bootcamp version on my old Intel Mac. I also just changed it so it shows messages immediately instead of one big regurgitation on completion while the application appears locked up and hung. 
 
 These changes haven't been applied to Cirq yet. 

@@ -101,6 +101,7 @@ if __name__ == "__main__":
 		path = Path(sys.argv[1])
 		scriptPath = str(path.parent)
 		sys.path.append(scriptPath) 
+		sys.stdout.reconfigure(errors='replace')
 		module = __import__(path.stem)
 		introspect(module)
 		tree = qisxml.ElementTree(root)
